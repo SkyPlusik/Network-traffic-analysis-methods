@@ -48,16 +48,24 @@ class FeatureProcessor(DataProcessor):
 
 class ExportProcessor(DataProcessor):
     def _process_data(self, dataframe):
-        # Отделяем признаки от цели
-        if 'target_label' in dataframe.columns:
-            y_vector = dataframe['target_label'].values
-            # Удаляем целевую переменную и исходную зарплату
-            cols_to_drop = ['target_label', 'monthly_pay']
-            X_df = dataframe.drop([c for c in cols_to_drop if c in dataframe.columns], axis=1)
-            X_matrix = X_df.select_dtypes(include=[np.number]).values
-        else:
-            X_matrix = dataframe.select_dtypes(include=[np.number]).values
-            y_vector = np.zeros(len(dataframe))
-        
-        print(f"Размер матрицы признаков: {X_matrix.shape}")
+        if 'monthly_pay' not in dataframe.columns:
+            raise ValueError("В данных нет колонки 'monthly_pay' — невозможно обучать регрессию")
+
+        # y — реальные зарплаты
+        y_vector = dataframe['monthly_pay'].values.astype(float)
+
+        # X — только числовые признаки, без monthly_pay
+        X_df = dataframe.drop(columns=['monthly_pay'], errors='ignore')
+        X_matrix = X_df.select_dtypes(include=[np.number]).values
+
+        # сохраняем в resources/
+        import os
+        os.makedirs('resources', exist_ok=True)
+        np.save('resources/x_data.npy', X_matrix)
+        np.save('resources/y_data.npy', y_vector)
+
+        print(f"Размер X: {X_matrix.shape}")
+        print(f"Размер y: {y_vector.shape}")
+        print("Сохранены resources/x_data.npy и resources/y_data.npy")
+
         return X_matrix, y_vector
